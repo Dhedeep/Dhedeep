@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+Virtual Try‑On Demo (Next.js + Tailwind + Sharp)
+================================================
 
-## Getting Started
+An e‑commerce style demo where users upload a photo and “try on” a garment. The current version performs a simple server‑side overlay using Sharp; you can later plug in a real AI try‑on model.
 
-First, run the development server:
+Stack
+-----
+- Next.js 16 (App Router)
+- TypeScript, Tailwind CSS
+- API route with Node.js runtime and Sharp for image processing
 
+Quick start
+-----------
+1) Install deps (already installed by scaffolding):
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2) Run dev server:
+```bash
+npm run dev
+```
+Visit http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3) Build production:
+```bash
+npm run build && npm start
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+How it works
+------------
+- UI in `src/app/page.tsx` lets users upload a person photo and pick a sample garment (or upload a PNG/SVG garment).
+- API `src/app/api/tryon/route.ts` reads the uploads, rescales the garment to ~70% of the person image width, and overlays it near the top third. Returns a PNG.
+- Sample assets live under `public/garments/`.
 
-## Learn More
+Replace the mock with a real AI model
+------------------------------------
+You can swap the overlay with an AI virtual try‑on service. A common path is using Replicate models.
 
-To learn more about Next.js, take a look at the following resources:
+Example sketch (pseudo‑code):
+```ts
+// inside POST handler
+// send multipart with person + garment to an external API and return its image buffer
+const replicateResponse = await fetch("https://api.replicate.com/v1/predictions", {
+  method: "POST",
+  headers: { Authorization: `Bearer ${process.env.REPLICATE_API_TOKEN}`, "Content-Type": "application/json" },
+  body: JSON.stringify({
+    version: "<model-version>",
+    input: {
+      person_image: await uploadToStorageAndGetUrl(personBuffer),
+      garment_image: await uploadToStorageAndGetUrl(garmentBuffer),
+    },
+  }),
+});
+// poll until completed, download the output image URL, then return its bytes as the Response
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Notes and tips
+--------------
+- Transparent PNG/SVG garments will composite best.
+- For better alignment, you’ll need pose/body parsing and 2D/3D garment warping; this demo intentionally keeps it simple.
+- If deploying to Vercel, ensure the route uses `export const runtime = "nodejs";` so Sharp runs in the Node runtime.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+License
+-------
+MIT
